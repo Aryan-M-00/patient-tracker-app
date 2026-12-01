@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}Add Medication — MediCare{% endblock %}
+{% block content %}
+<div class="page-container" style="max-width:760px">
+    <div class="mb-4">
+        <a href="{{ url_for('doctor.patient_medications', patient_id=patient.id) }}" class="btn btn-sm btn-outline-secondary mb-2">
+            <i class="bi bi-arrow-left me-1"></i>Back
+        </a>
+        <h1 class="page-title">Add Medication</h1>
+        <p class="text-muted">Patient: <strong>{{ patient.name }}</strong></p>
+    </div>
+    <div class="content-card">
+        <div class="content-card-body">
+            <form method="POST" action="{{ url_for('doctor.add_medication', patient_id=patient.id) }}">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Medication Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="name" placeholder="e.g. Amoxicillin" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Dosage <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="dosage" placeholder="e.g. 500mg" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Frequency <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="frequency" placeholder="e.g. Three times daily" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Proportion/Strength</label>
+                        <input type="text" class="form-control" name="proportion" placeholder="e.g. 100mg/5ml">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Symptoms Targeted</label>
+                        <textarea class="form-control" name="symptoms_targeted" rows="2" placeholder="e.g. Bacterial infection"></textarea>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Precautions</label>
+                        <textarea class="form-control" name="precautions" rows="2" placeholder="e.g. Take after meals, complete full course"></textarea>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Start Date <span class="text-danger">*</span></label>
+                        <input type="date" class="form-control" name="start_date" id="start_date" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">End Date (optional)</label>
+                        <input type="date" class="form-control" name="end_date">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Notes</label>
+                        <textarea class="form-control" name="notes" rows="2" placeholder="Any additional notes..."></textarea>
+                    </div>
+                    <div class="col-12 d-flex gap-2 mt-2">
+                        <button type="submit" class="btn btn-success px-5 text-white">
+                            <i class="bi bi-check-circle me-2"></i>Save Medication
+                        </button>
+                        <a href="{{ url_for('doctor.patient_medications', patient_id=patient.id) }}" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

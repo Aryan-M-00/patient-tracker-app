@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+{% block title %}Analytics — MediCare{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header mb-4">
+        <h1 class="page-title"><i class="bi bi-graph-up-arrow text-primary me-2"></i>Health Analytics</h1>
+        <p class="page-subtitle text-muted">Data-driven insights across your patient population</p>
+    </div>
+
+    <!-- Stat Cards (loaded via JS) -->
+    <div class="row g-3 mb-4" id="statsRow">
+        <div class="col-6 col-lg-3"><div class="stat-card stat-card--teal"><div class="stat-icon"><i class="bi bi-people-fill"></i></div><div class="stat-num" id="s-patients">—</div><div class="stat-label">Total Patients</div></div></div>
+        <div class="col-6 col-lg-3"><div class="stat-card stat-card--blue"><div class="stat-icon"><i class="bi bi-calendar-check-fill"></i></div><div class="stat-num" id="s-appts">—</div><div class="stat-label">Appointments</div></div></div>
+        <div class="col-6 col-lg-3"><div class="stat-card stat-card--green"><div class="stat-icon"><i class="bi bi-capsule"></i></div><div class="stat-num" id="s-rx">—</div><div class="stat-label">Prescriptions</div></div></div>
+        <div class="col-6 col-lg-3"><div class="stat-card stat-card--purple"><div class="stat-icon"><i class="bi bi-person-fill"></i></div><div class="stat-num" id="s-age">—</div><div class="stat-label">Avg. Patient Age</div></div></div>
+    </div>
+
+    <!-- Charts Row 1 -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-8">
+            <div class="content-card">
+                <div class="content-card-header">
+                    <h5 class="mb-0"><i class="bi bi-bar-chart-fill text-primary me-2"></i>Monthly Medical Activity</h5>
+                </div>
+                <div class="content-card-body">
+                    <canvas id="monthlyChart" height="110"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="content-card">
+                <div class="content-card-header">
+                    <h5 class="mb-0"><i class="bi bi-gender-ambiguous text-info me-2"></i>Gender Distribution</h5>
+                </div>
+                <div class="content-card-body d-flex align-items-center justify-content-center">
+                    <canvas id="genderChart" height="220" style="max-width:220px"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row 2 -->
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="content-card">
+                <div class="content-card-header">
+                    <h5 class="mb-0"><i class="bi bi-clipboard2-pulse-fill text-danger me-2"></i>Top Diagnoses</h5>
+                </div>
+                <div class="content-card-body">
+                    <canvas id="diagnosisChart" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="content-card">
+                <div class="content-card-header">
+                    <h5 class="mb-0"><i class="bi bi-calendar2-check-fill text-success me-2"></i>Appointment Status</h5>
+                </div>
+                <div class="content-card-body d-flex align-items-center justify-content-center">
+                    <canvas id="apptStatusChart" height="200" style="max-width:280px"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const CHART_COLORS = ['#0d6e6e','#3b82f6','#10b981','#8b5cf6','#f59e0b','#ef4444','#06b6d4','#f97316'];
+const TEAL = '#0d6e6e';
+
+async function fetchJSON(url) {
+    const r = await fetch(url); return r.json();
+}
+
+async function initAnalytics() {
+    // Stat cards
+    const stats = await fetchJSON('{{ url_for("doctor.api_stats") }}');
+    document.getElementById('s-patients').textContent = stats.total_patients;
+    document.getElementById('s-appts').textContent    = stats.total_appointments;
+    document.getElementById('s-rx').textContent       = stats.total_prescriptions;
+    document.getElementById('s-age').textContent      = stats.avg_age ? `${stats.avg_age} yrs` : '—';
+
+    // Monthly chart
+    const monthly = await fetchJSON('{{ url_for("doctor.api_monthly_registrations") }}');
+    new Chart(document.getElementById('monthlyChart'), {
+        type: 'bar',
+        data: {
+            labels: monthly.labels,
+            datasets: [{
+                label: 'Medical Records',
+                data: monthly.values,
+                backgroundColor: TEAL + 'cc',
+                borderColor: TEAL,
+                borderWidth: 1,
+                borderRadius: 6,
+            }]
+        },
+        options: {
+            responsive: true, plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+        }
+    });
+
+    // Gender chart
+    const gender = await fetchJSON('{{ url_for("doctor.api_gender") }}');
+    new Chart(document.getElementById('genderChart'), {
+        type: 'doughnut',
+        data: { labels: gender.labels, datasets: [{ data: gender.values, backgroundColor: CHART_COLORS, borderWidth: 2 }] },
+        options: { responsive: true, cutout: '65%', plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } } }
+    });
+
+    // Diagnoses chart
+    const diag = await fetchJSON('{{ url_for("doctor.api_diagnoses") }}');
+    new Chart(document.getElementById('diagnosisChart'), {
+        type: 'bar',
+        data: {
+            labels: diag.labels,
+            datasets: [{ label: 'Cases', data: diag.values, backgroundColor: CHART_COLORS, borderRadius: 6 }]
+        },
+        options: {
+            indexAxis: 'y', responsive: true,
+            plugins: { legend: { display: false } },
+            scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } }
+        }
+    });
+
+    // Appointment status
+    const appt = await fetchJSON('{{ url_for("doctor.api_appointment_status") }}');
+    new Chart(document.getElementById('apptStatusChart'), {
+        type: 'doughnut',
+        data: {
+            labels: appt.labels.map(l => l.charAt(0).toUpperCase() + l.slice(1)),
+            datasets: [{ data: appt.values, backgroundColor: ['#f59e0b','#10b981','#ef4444','#6b7280'], borderWidth: 2 }]
+        },
+        options: { responsive: true, cutout: '60%', plugins: { legend: { position: 'bottom' } } }
+    });
+}
+
+document.addEventListener('DOMContentLoaded', initAnalytics);
+</script>
+{% endblock %}

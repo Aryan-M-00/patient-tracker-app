@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+{% block title %}Book Appointment — MediCare{% endblock %}
+
+{% block content %}
+<div class="page-container" style="max-width: 600px;">
+    <div class="mb-4">
+        <a href="{{ url_for('appointments.list_appointments') }}" class="btn btn-sm btn-outline-secondary mb-2">
+            <i class="bi bi-arrow-left me-1"></i>Back
+        </a>
+        <h1 class="page-title">
+            {% if current_user.user_type == 'doctor' %}
+                Schedule Appointment
+            {% else %}
+                Request Appointment
+            {% endif %}
+        </h1>
+        <p class="page-subtitle text-muted">Select a date, time, and state the reason for consultation.</p>
+    </div>
+
+    <div class="content-card">
+        <div class="content-card-body">
+            <form method="POST" action="{{ url_for('appointments.create') }}" id="appointmentForm">
+                <!-- Patient Selector -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Patient</label>
+                    {% if current_user.user_type == 'doctor' %}
+                        <select class="form-select form-control-styled" name="patient_id" required>
+                            <option value="">Select a patient...</option>
+                            {% for p in patients %}
+                            <option value="{{ p.id }}" {% if selected_patient and selected_patient.id == p.id %}selected{% endif %}>
+                                {{ p.name }} ({% if p.age %}{{ p.age }} yrs, {% endif %}{{ p.gender or 'Unspecified' }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    {% else %}
+                        <input type="text" class="form-control form-control-styled bg-light" value="{{ current_user.name }}" readonly>
+                        <input type="hidden" name="patient_id" value="{{ patients[0].id }}">
+                    {% endif %}
+                </div>
+
+                <!-- Date & Time Picker -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Date & Time <span class="text-danger">*</span></label>
+                    <input type="datetime-local" class="form-control form-control-styled" name="scheduled_at" id="scheduled_at" required>
+                    <div class="form-text">Scheduled in your local timezone. Must be in the future.</div>
+                </div>
+
+                <!-- Location (Doctors only) -->
+                {% if current_user.user_type == 'doctor' %}
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Location / Room</label>
+                    <input type="text" class="form-control form-control-styled" name="location" placeholder="e.g. Room 402, Main Wing" value="Room 101, Main Block">
+                </div>
+                {% endif %}
+
+                <!-- Reason for Appointment -->
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">Reason for Visit</label>
+                    <textarea class="form-control form-control-styled" name="reason" rows="3" placeholder="Describe symptoms, follow-up purpose, checkup details..."></textarea>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary-custom px-4">
+                        <i class="bi bi-calendar-check me-2"></i>
+                        {% if current_user.user_type == 'doctor' %}Schedule{% else %}Send Request{% endif %}
+                    </button>
+                    <a href="{{ url_for('appointments.list_appointments') }}" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.getElementById('appointmentForm').addEventListener('submit', function(e) {
+    const scheduledAt = document.getElementById('scheduled_at').value;
+    if (!scheduledAt) return;
+    
+    const selectedDate = new Date(scheduledAt);
+    const now = new Date();
+    
+    if (selectedDate <= now) {
+        e.preventDefault();
+        alert("Error: Appointment date and time must be in the future.");
+    }
+});
+
+// Set default value for datetime-local to next hour
+document.addEventListener('DOMContentLoaded', function() {
+    const scheduledInput = document.getElementById('scheduled_at');
+    if (scheduledInput) {
+        const now = new Date();
+        now.setHours(now.getHours() + 1);
+        now.setMinutes(0);
+        
+        // Format to YYYY-MM-DDTHH:MM
+        const offset = now.getTimezoneOffset();
+        const localTime = new Date(now.getTime() - (offset * 60 * 1000));
+        const formatString = localTime.toISOString().slice(0, 16);
+        scheduledInput.value = formatString;
+        scheduledInput.min = new Date().toISOString().slice(0, 16);
+    }
+});
+</script>
+{% endblock %}

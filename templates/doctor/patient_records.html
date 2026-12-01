@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+{% block title %}Medical Records — {{ patient.name }} — MediCare{% endblock %}
+{% block content %}
+<div class="page-container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <a href="{{ url_for('doctor.patient_detail', patient_id=patient.id) }}" class="btn btn-sm btn-outline-secondary mb-2">
+                <i class="bi bi-arrow-left me-1"></i>Back
+            </a>
+            <h1 class="page-title mb-0">Medical Records</h1>
+            <p class="text-muted">{{ patient.name }}</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('pdf.report', patient_id=patient.id) }}" class="btn btn-outline-danger">
+                <i class="bi bi-file-pdf me-1"></i>Download Report
+            </a>
+            <a href="{{ url_for('doctor.add_record', patient_id=patient.id) }}" class="btn btn-primary-custom">
+                <i class="bi bi-plus-lg me-1"></i>Add Record
+            </a>
+        </div>
+    </div>
+
+    <div class="content-card">
+        <div class="content-card-body">
+            {% if records %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr><th>Date</th><th>BP</th><th>Blood Type</th><th>Sugar</th><th>Diagnosis</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody>
+                    {% for record in records %}
+                        <tr>
+                            <td><strong>{{ record.date.strftime('%d %b %Y') }}</strong></td>
+                            <td>{{ record.blood_pressure or '—' }}</td>
+                            <td>{{ record.blood_type or '—' }}</td>
+                            <td>{{ record.sugar_level or '—' }}</td>
+                            <td>{{ (record.diagnosis or 'N/A')|truncate(50) }}</td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#recModal{{ record.id }}">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                    <a href="{{ url_for('doctor.edit_record', record_id=record.id) }}" class="btn btn-outline-secondary">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#delRec{{ record.id }}">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state"><i class="bi bi-file-medical"></i><p>No medical records yet.</p></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% for record in records %}
+<!-- View Modal -->
+<div class="modal fade" id="recModal{{ record.id }}" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="bi bi-file-medical me-2"></i>Record — {{ record.date.strftime('%d %B %Y') }}</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4"><strong>Blood Pressure</strong><p>{{ record.blood_pressure or 'Not recorded' }}</p></div>
+                    <div class="col-md-4"><strong>Blood Type</strong><p>{{ record.blood_type or 'Not recorded' }}</p></div>
+                    <div class="col-md-4"><strong>Sugar Level</strong><p>{{ record.sugar_level or 'Not recorded' }}</p></div>
+                </div>
+                {% if record.symptoms %}<p><strong>Symptoms:</strong> {{ record.symptoms }}</p>{% endif %}
+                {% if record.diagnosis %}<p><strong>Diagnosis:</strong> {{ record.diagnosis }}</p>{% endif %}
+                {% if record.medical_history %}<p><strong>Medical History:</strong> {{ record.medical_history }}</p>{% endif %}
+                {% if record.notes %}<p><strong>Notes:</strong> {{ record.notes }}</p>{% endif %}
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <a href="{{ url_for('doctor.edit_record', record_id=record.id) }}" class="btn btn-primary">Edit</a>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Delete Modal -->
+<div class="modal fade" id="delRec{{ record.id }}" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title text-danger"><i class="bi bi-exclamation-triangle me-2"></i>Confirm Delete</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body"><p>Delete record from <strong>{{ record.date.strftime('%d %B %Y') }}</strong>?</p><p class="text-danger small"><strong>This action cannot be undone.</strong></p></div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form action="{{ url_for('doctor.delete_record', record_id=record.id) }}" method="POST">
+                    <button class="btn btn-danger">Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

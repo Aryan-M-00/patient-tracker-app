@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% block title %}Search Patients — MediCare{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header mb-4">
+        <h1 class="page-title"><i class="bi bi-search text-primary me-2"></i>Patient Registry</h1>
+        <p class="page-subtitle text-muted">Search by patient name, diagnosis, medication. Filter by gender or status.</p>
+    </div>
+
+    <!-- Search & Filters -->
+    <div class="content-card mb-4">
+        <div class="content-card-body">
+            <form method="GET" action="{{ url_for('doctor.search') }}" class="row g-3">
+                <div class="col-md-5">
+                    <label class="form-label fw-semibold">Search Query</label>
+                    <div class="input-icon-wrap">
+                        <i class="bi bi-search input-icon"></i>
+                        <input type="text" class="form-control form-control-styled ps-5" name="q" value="{{ q or '' }}" placeholder="Name, diagnosis, medication...">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Gender Filter</label>
+                    <select class="form-select form-control-styled" name="gender">
+                        <option value="">All Genders</option>
+                        <option value="Male" {% if filter_gender == 'Male' %}selected{% endif %}>Male</option>
+                        <option value="Female" {% if filter_gender == 'Female' %}selected{% endif %}>Female</option>
+                        <option value="Other" {% if filter_gender == 'Other' %}selected{% endif %}>Other</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Appt Status Filter</label>
+                    <select class="form-select form-control-styled" name="appt_status">
+                        <option value="">All Statuses</option>
+                        <option value="pending" {% if filter_appt_status == 'pending' %}selected{% endif %}>Pending</option>
+                        <option value="confirmed" {% if filter_appt_status == 'confirmed' %}selected{% endif %}>Confirmed</option>
+                        <option value="cancelled" {% if filter_appt_status == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                        <option value="completed" {% if filter_appt_status == 'completed' %}selected{% endif %}>Completed</option>
+                    </select>
+                </div>
+                <div class="col-md-1 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary-custom w-100 py-2"><i class="bi bi-filter"></i></button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Results Table -->
+    <div class="content-card">
+        <div class="content-card-body">
+            {% if patients %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Patient Name</th>
+                            <th>Email</th>
+                            <th>Contact</th>
+                            <th>Demographics</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for patient in patients %}
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="patient-avatar">{{ patient.name[0].upper() }}</div>
+                                    <strong>{{ patient.name }}</strong>
+                                </div>
+                            </td>
+                            <td>{{ patient.email }}</td>
+                            <td>{{ patient.phone or '—' }}</td>
+                            <td>
+                                {{ patient.age or '—' }}{% if patient.age %} yrs{% endif %}
+                                {% if patient.gender %}
+                                    <span class="badge bg-light text-secondary ms-1">{{ patient.gender }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{{ url_for('doctor.patient_detail', patient_id=patient.id) }}" class="btn btn-outline-primary"><i class="bi bi-person-fill"></i> View File</a>
+                                    <a href="{{ url_for('doctor.patient_records', patient_id=patient.id) }}" class="btn btn-outline-secondary"><i class="bi bi-file-medical"></i> Records</a>
+                                    <a href="{{ url_for('doctor.patient_medications', patient_id=patient.id) }}" class="btn btn-outline-success"><i class="bi bi-capsule"></i> Meds</a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="bi bi-search"></i>
+                <p>No patients matched your search or filters.</p>
+                <a href="{{ url_for('doctor.search') }}" class="btn btn-sm btn-outline-primary">Reset Search</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

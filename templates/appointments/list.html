@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+{% block title %}Appointments — MediCare{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="page-title"><i class="bi bi-calendar-check text-primary me-2"></i>Appointments</h1>
+            <p class="page-subtitle text-muted">Manage scheduling, requests, and consult notes.</p>
+        </div>
+        <a href="{{ url_for('appointments.create') }}" class="btn btn-primary-custom">
+            <i class="bi bi-calendar-plus me-1"></i>Book Appointment
+        </a>
+    </div>
+
+    <!-- Upcoming appointments -->
+    <div class="content-card mb-4">
+        <div class="content-card-header bg-primary text-white">
+            <h5 class="mb-0"><i class="bi bi-calendar-week me-2"></i>Upcoming Appointments & Requests</h5>
+        </div>
+        <div class="content-card-body">
+            {% if upcoming %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>{% if current_user.user_type == 'doctor' %}Patient{% else %}Doctor{% endif %}</th>
+                                <th>Date & Time</th>
+                                <th>Reason</th>
+                                <th>Location</th>
+                                <th>Status</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for appt in upcoming %}
+                            <tr>
+                                <td>
+                                    <strong>
+                                        {% if current_user.user_type == 'doctor' %}
+                                            {{ appt.patient.name }}
+                                        {% else %}
+                                            Dr. {{ appt.doctor.name }}
+                                        |   <small class="text-muted">{{ appt.doctor.specialization or 'General Practitioner' }}</small>
+                                        {% endif %}
+                                    </strong>
+                                </td>
+                                <td>{{ appt.scheduled_at.strftime('%d %b %Y, %H:%M') }}</td>
+                                <td>{{ appt.reason or '—' }}</td>
+                                <td>{{ appt.location or '—' }}</td>
+                                <td><span class="badge {{ appt.status_badge }}">{{ appt.status.capitalize() }}</span></td>
+                                <td class="text-end">
+                                    {% if current_user.user_type == 'doctor' %}
+                                        {% if appt.status == 'pending' %}
+                                        <form action="{{ url_for('appointments.confirm', appt_id=appt.id) }}" method="POST" class="d-inline">
+                                            <button class="btn btn-sm btn-success"><i class="bi bi-check-lg"></i> Confirm</button>
+                                        </form>
+                                        {% elif appt.status == 'confirmed' %}
+                                        <button class="btn btn-sm btn-primary-custom" data-bs-toggle="modal" data-bs-target="#completeModal{{ appt.id }}">
+                                            <i class="bi bi-clipboard2-check"></i> Complete
+                                        </button>
+                                        {% endif %}
+                                    {% endif %}
+                                    
+                                    {% if appt.status in ['pending', 'confirmed'] %}
+                                    <form action="{{ url_for('appointments.cancel', appt_id=appt.id) }}" method="POST" class="d-inline ms-1">
+                                        <button class="btn btn-sm btn-outline-danger"><i class="bi bi-x-lg"></i> Cancel</button>
+                                    </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="empty-state py-4"><i class="bi bi-calendar-x text-muted"></i><p>No upcoming appointments found.</p></div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Past appointments -->
+    <div class="content-card">
+        <div class="content-card-header bg-light">
+            <h5 class="mb-0 text-secondary"><i class="bi bi-calendar2-check-fill me-2"></i>Appointment History</h5>
+        </div>
+        <div class="content-card-body">
+            {% if past %}
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped align-middle table-sm">
+                        <thead class="table-light">
+                            <tr>
+                                <th>{% if current_user.user_type == 'doctor' %}Patient{% else %}Doctor{% endif %}</th>
+                                <th>Date</th>
+                                <th>Reason</th>
+                                <th>Status</th>
+                                <th>Notes / Outcome</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for appt in past %}
+                            <tr>
+                                <td>
+                                    <strong>
+                                        {% if current_user.user_type == 'doctor' %}
+                                            {{ appt.patient.name }}
+                                        {% else %}
+                                            Dr. {{ appt.doctor.name }}
+                                        {% endif %}
+                                    </strong>
+                                </td>
+                                <td>{{ appt.scheduled_at.strftime('%d %b %Y, %H:%M') }}</td>
+                                <td>{{ appt.reason or '—' }}</td>
+                                <td><span class="badge bg-light text-secondary border">{{ appt.status.capitalize() }}</span></td>
+                                <td class="small">{{ appt.notes or '—' }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="empty-state py-3"><p class="text-muted mb-0">No past appointments recorded.</p></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if current_user.user_type == 'doctor' %}
+    {% for appt in upcoming %}
+        {% if appt.status == 'confirmed' %}
+        <!-- Complete Consultation Modal -->
+        <div class="modal fade" id="completeModal{{ appt.id }}" tabindex="-1">
+            <div class="modal-dialog">
+                <form action="{{ url_for('appointments.complete', appt_id=appt.id) }}" method="POST">
+                    <div class="modal-content">
+                        <div class="modal-header bg-primary text-white">
+                            <h5 class="modal-title"><i class="bi bi-clipboard2-check me-2"></i>Complete Appointment</h5>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p>Enter consultation/visit notes below to save to patient history.</p>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Consultation Notes / Instructions</label>
+                                <textarea class="form-control" name="notes" rows="4" placeholder="Patient symptoms, recommendations, diagnoses, follow-ups..." required></textarea>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                            <button type="submit" class="btn btn-primary-custom">Complete & Save Notes</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+    {% endfor %}
+{% endif %}
+{% endblock %}
